@@ -1,11 +1,47 @@
 // SPDX-License-Identifier: Apache-2.0
 import { create } from 'fontkit';
 import { readAsset } from './engine.mjs';
+import { profiles } from './styles.mjs';
 const fonts = new WeakMap();
+async function identifyFont(bytes) {
+  const font = create(bytes);
+  const digest = await globalThis.crypto?.subtle?.digest('SHA-256', bytes);
+  const identity = {
+    family: font.getName('preferredFamily') || font.familyName || font.fullName,
+    fullName: font.fullName,
+    postscriptName: font.postscriptName,
+    sha256: digest
+      ? Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
+      : null
+  };
+  return { bytes, font, identity };
+}
 export async function fontResource(custom) {
-  const bytes = custom?.data || (await readAsset('SourceSans3-Semibold.ttf'));
-  if (!fonts.has(bytes)) fonts.set(bytes, create(bytes));
-  return { bytes, font: fonts.get(bytes) };
+  if (custom) return identifyFont(new Uint8Array(custom.data));
+  const bytes = await readAsset('SourceSans3-Semibold.ttf');
+  if (!fonts.has(bytes)) fonts.set(bytes, identifyFont(bytes));
+  return fonts.get(bytes);
+}
+function selectAlias(font, identity, requested, issues, targetId) {
+  const normalize = name => name.trim().replace(/\s+/g, ' ').toLowerCase();
+  const bundledAlias = profiles.schematic.fontFamily;
+  const isSourceSans = identity.postscriptName === 'SourceSans3-Semibold';
+  if (requested) {
+    const names = [identity.family, font.familyName, identity.fullName, identity.postscriptName];
+    const matches = normalize(requested) === normalize(bundledAlias)
+      ? isSourceSans
+      : names.some(name => name && normalize(name) === normalize(requested));
+    if (matches) return requested;
+    issues.push({
+      code: 'FONT_FAMILY_MISMATCH',
+      severity: 'warning',
+      targetId,
+      requestedFamily: requested
+    });
+  }
+  if (isSourceSans) return bundledAlias;
+  // Internal names can contain characters that break a quoted CSS string.
+  return identity.family?.replace(/[^\p{L}\p{N} _-]/gu, ' ').trim() || 'OTI Embedded';
 }
 export function base64(bytes) {
   if (typeof Buffer !== 'undefined')
@@ -37,8 +73,11 @@ export async function measureLabels(network, style, options = {}) {
       customFont.family.length > 80)
   )
     throw new TypeError('Invalid custom font');
-  const { font, bytes } = await fontResource(customFont);
+  const { font, bytes, identity } = await fontResource(customFont);
   const glyphIssues = [];
+  const cssFamily = selectAlias(
+    font, identity, customFont?.family ?? options.style?.fontFamily, glyphIssues, network.id
+  );
   const measure = (text, size = style.fontSize) => {
     const width = measureText
       ? (measureText(text) * size) / style.fontSize
@@ -144,6 +183,7 @@ export async function measureLabels(network, style, options = {}) {
     metrics,
     contextMetrics,
     fontData: base64(bytes),
+    embeddedFont: { ...identity, cssFamily },
     issues: glyphIssues,
     measure,
     wrap,

@@ -64,6 +64,8 @@ Expected result: one route, one path, three stops, three rendered labels and `qa
 
 The program rejects coordinates with the wrong shape or non-finite values. Keep two finite numbers in every `position`, retain unique stop/route IDs and use existing stop IDs in `stopIds`. Read the error code and the QA report before changing layout options.
 
+The example embeds Source Sans 3 Semibold. In the published 0.4.0 package, changing only `style.fontFamily` changes the CSS name while the SVG still contains the original font. To use a different typeface, supply its bytes in `font.data` and its family name in `font.family`. Check the font embedded in the SVG before using the map as a type specimen.
+
 You can also exercise the CLI shipped with this exact local dependency:
 
 ```sh

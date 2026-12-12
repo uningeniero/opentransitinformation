@@ -62,7 +62,7 @@ export function serializeSvg(network, layout, style, measured, options = {}) {
     legendY += rowHeight;
   }
   const footerY = legendY + 14;
-  const fontFamily = `${options.font?.family || style.fontFamily} ${suffix}`;
+  const fontFamily = `${style.fontFamily} ${suffix}`;
   const metadata = {
     ...network.metadata,
     generator: 'opentransitinformation@0.4.0',

@@ -1,7 +1,15 @@
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
 # TSS 0.3 - Executable design profiles
 
-OTI derives line width, lane spacing, corner radius, station symbols, label gaps and margins as a proportional system. Text is measured with the embedded font and rendered with the same quoted CSS family and weight. Preserve official names and their original characters. Route codes and colours provide redundant identification; colour alone never identifies a service. Transfers come from explicit shared stop IDs, never from a geometric crossing.
+OTI derives line width, lane spacing, corner radius, station symbols, label gaps and margins as a proportional system. Preserve official names and their original characters. Route codes and colours provide redundant identification; colour alone never identifies a service. Transfers come from explicit shared stop IDs, never from a geometric crossing.
+
+## Embedded typeface
+
+By default the renderer measures text with the font it embeds in the SVG, Source Sans 3 Semibold with the CSS alias `OTI Source Sans 3`. A font supplied through `configureAssets` replaces the default bytes. A per-diagram `font.data` takes precedence over both. For a per-diagram font, pass the file bytes in `font.data` and the family name in `font.family`. If you provide a `measureText` callback, its widths override the font measurements. The callback does not change the embedded file.
+
+`style.fontFamily` requests a CSS alias. It cannot load an installed font. The renderer checks the requested name against the file's preferred family, family, full name and PostScript name, ignoring case and repeated spaces. The bundled alias is reserved for Source Sans 3 Semibold. A custom `font.family` takes precedence over the style alias. On a mismatch, the renderer chooses a CSS alias from the embedded font metadata and records a `FONT_FAMILY_MISMATCH` warning in `qa.issues`. Warnings alone allow `qa.passed` to remain true.
+
+`qa.embeddedFont` reports the family, full name, PostScript name, CSS alias before the instance suffix and SHA-256 of the embedded file. The digest is null where Web Crypto is unavailable. These fields identify the file used to generate the diagram. A browser can still substitute glyphs when rendering it.
 
 ## Corridors and junctions
 
@@ -19,7 +27,7 @@ The profiles require main type of at least 16 px; print uses 18 px. Required tex
 
 High-contrast route badges retain route colour in the border when the coloured fill cannot support 7:1 text. Colour-vision diagnostics use public Machado matrices in linear RGB. An sRGB distance below 35 between routes sharing a stop is a heuristic warning, not a WCAG criterion or a prediction of individual perception. Default color mode preserves source values; deterministic adaptive colouring is explicit and retains original assignments in metadata.
 
-Profiles are `schematic`, `geographic`, `print` and `highContrast`. Titles, legends and validity panels wrap with final font metrics. SVG IDs and CSS are scoped per instance; consumers embedding repeated standalone diagrams supply distinct `idPrefix` values. The viewer assigns its own instance prefix, supports search, selection, keyboard, pan, pinch and a textual route alternative. A mobile overview is not a claim that every label is readable without zoom. Product copy defaults to English; explicit `locale: 'es'` provides a secondary Spanish interface without changing network names or geometry.
+Profiles are `schematic`, `geographic`, `print` and `highContrast`. Titles, legends and validity panels wrap using the selected measurement method. SVG IDs and CSS are scoped per instance; consumers embedding repeated standalone diagrams supply distinct `idPrefix` values. The viewer assigns its own instance prefix, supports search, selection, keyboard, pan, pinch and a textual route alternative. A mobile overview is not a claim that every label is readable without zoom. Product copy defaults to English; explicit `locale: 'es'` provides a secondary Spanish interface without changing network names or geometry.
 
 Footer labels follow the coordinate system and effective rendering mode. Planar or schematic output uses `Diagram not to scale`; WGS84 geographic output uses `Geographic map`. Both source-aligned and generalised geographic output use that label.
 

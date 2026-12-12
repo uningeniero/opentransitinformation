@@ -12,7 +12,7 @@ export function configureAssets({ wasm, font } = {}) {
   }
   if (font) {
     if (!(font instanceof Uint8Array)) throw new TypeError('font must be Uint8Array');
-    fontOverride = font;
+    fontOverride = new Uint8Array(font);
   }
 }
 export async function readAsset(name) {

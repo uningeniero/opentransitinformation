@@ -153,6 +153,7 @@ export interface Issue {
   message?: string;
   field?: string;
   character?: string;
+  requestedFamily?: string;
 }
 export interface DesignStyle {
   fontFamily: string;
@@ -225,6 +226,13 @@ export interface Statistics {
   contextLabels: number;
 }
 export interface QualityReport {
+  embeddedFont: {
+    family: string;
+    fullName: string;
+    postscriptName: string;
+    cssFamily: string;
+    sha256: string | null;
+  };
   passed: boolean;
   issues: Issue[];
   statistics: Statistics;

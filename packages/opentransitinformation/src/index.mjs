@@ -68,7 +68,7 @@ export async function createDiagram(input, options = {}) {
   const profile =
     options.profile ||
     (network.coordinateSystem === 'wgs84' ? 'geographic' : 'schematic');
-  const style = resolveStyle(profile, options.style);
+  let style = resolveStyle(profile, options.style);
   if (
     options.geographicFidelity &&
     !['source', 'generalized'].includes(options.geographicFidelity)
@@ -121,6 +121,8 @@ export async function createDiagram(input, options = {}) {
       'backgroundSimplification must be 0..3 pixels'
     );
   const measured = await measureLabels(network, style, options);
+  if (style.fontFamily !== measured.embeddedFont.cssFamily)
+    style = Object.freeze({ ...style, fontFamily: measured.embeddedFont.cssFamily });
   if (options.activeRoutes) {
     if (
       !Array.isArray(options.activeRoutes) ||
@@ -228,6 +230,7 @@ export async function createDiagram(input, options = {}) {
         targetId: network.id
       });
   const qa = {
+    embeddedFont: measured.embeddedFont,
     passed: !issues.some((i) => i.severity === 'error'),
     issues,
     statistics: layout.statistics,
